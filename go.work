@@ -1,0 +1,8 @@
+go 1.27.3
+
+use (
+	./ms-delivery
+	./ms-inventory
+	./ms-orders
+	./ms-payments
+)
