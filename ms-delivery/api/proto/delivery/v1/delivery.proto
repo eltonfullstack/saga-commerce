@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package delivery.v1;
+
+option go_package = "github.com/eltonfullstack/saga-commerce/ms-delivery/gen/delivery/v1;deliveryv1";
+
+service DeliveryService {
+    rpc CreateDelivery(CreateDeliveryRequest)
+        returns (CreateDeliveryResponse);
+
+    rpc GetDelivery(GetDeliveryRequest)
+        returns (GetDeliveryResponse);
+}
+
+message CreateDeliveryRequest {
+    string order_id = 1;
+    string recipient_name = 2;
+    string address = 3;
+    string city = 4;
+    string state = 5;
+    string postal_code = 6;
+}
+
+message CreateDeliveryResponse {
+    string delivery_id = 1;
+    string status = 2;
+}
+
+message GetDeliveryRequest {
+    string delivery_id = 1;
+}
+
+message GetDeliveryResponse {
+    string delivery_id = 1;
+    string order_id = 2;
+    string status = 3;
+}
