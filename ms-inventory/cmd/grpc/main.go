@@ -21,9 +21,9 @@ func main() {
 
 	cfg := config.Load()
 
-	log.Printf("Starting orders gRPC server on port: %s", cfg.GRPCPort)
+	log.Printf("Starting inventory gRPC server on port: %s", cfg.GRPCPort)
 
 	if err := bootstrap.RunGRPC(ctx, cfg); err != nil {
-		log.Fatalf("Orders server failed: %v", err) // %v valor em formato padrão
+		log.Fatalf("Inventory server failed: %v", err) // %v valor em formato padrão
 	}
 }

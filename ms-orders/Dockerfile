@@ -3,12 +3,20 @@ FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+# Copy module definitions
+COPY ms-orders/go.mod ms-orders/go.sum ./ms-orders/
+COPY ms-inventory/go.mod ms-inventory/go.sum ./ms-inventory/
+
+# Download dependencies
+WORKDIR /app/ms-orders
 
 RUN go mod download
 
-COPY . .
+# Copy source code
+COPY ms-orders/ ./
+COPY ms-inventory/ /app/ms-inventory/
 
+# Build
 RUN CGO_ENABLED=0 go build \
     -trimpath \
     -ldflags="-s -w" \
@@ -24,8 +32,8 @@ WORKDIR /app
 
 RUN addgroup -S app && adduser -S -G app app
 
-COPY --from=builder --chown=app:app /app/server . 
+COPY --from=builder --chown=app:app /app/ms-orders/server .
 
 USER app
 
-ENTRYPOINT [ "./server" ]
+ENTRYPOINT ["./server"]

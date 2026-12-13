@@ -1,12 +1,13 @@
 services:
   ms-orders:
     build:
-      context: ../ms-orders
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: ms-orders/Dockerfile
     ports:
       - "50051:50051"
     environment:
       GRPC_PORT: "50051"
+      INVENTORY_GRPC_ADDRESS: "ms-inventory:50052"
     restart: unless-stopped
     networks:
       - saga-network
