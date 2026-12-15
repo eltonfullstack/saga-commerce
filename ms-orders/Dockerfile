@@ -1,29 +1,24 @@
-# Stage 1: Build
+
 FROM golang:1.27-alpine AS builder
 
 WORKDIR /app
 
-# Copy module definitions
 COPY ms-orders/go.mod ms-orders/go.sum ./ms-orders/
 COPY ms-inventory/go.mod ms-inventory/go.sum ./ms-inventory/
+COPY ms-payments/go.mod ms-payments/go.sum ./ms-payments/
+COPY ms-delivery/go.mod ms-delivery/go.sum ./ms-delivery/
 
-# Download dependencies
 WORKDIR /app/ms-orders
 
 RUN go mod download
 
-# Copy source code
 COPY ms-orders/ ./
 COPY ms-inventory/ /app/ms-inventory/
+COPY ms-payments/ /app/ms-payments/
+COPY ms-delivery/ /app/ms-delivery/
 
-# Build
-RUN CGO_ENABLED=0 go build \
-    -trimpath \
-    -ldflags="-s -w" \
-    -o server \
-    ./cmd/grpc
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o server ./cmd/grpc
 
-# Stage 2: Runtime
 FROM alpine:3.22
 
 RUN apk --no-cache add ca-certificates

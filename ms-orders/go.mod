@@ -3,7 +3,9 @@ module github.com/eltonfullstack/saga-commerce/ms-orders
 go 1.27.3
 
 require (
+	github.com/eltonfullstack/saga-commerce/ms-delivery v0.0.0
 	github.com/eltonfullstack/saga-commerce/ms-inventory v0.0.0
+	github.com/eltonfullstack/saga-commerce/ms-payments v0.0.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
@@ -16,3 +18,7 @@ require (
 )
 
 replace github.com/eltonfullstack/saga-commerce/ms-inventory => ../ms-inventory
+
+replace github.com/eltonfullstack/saga-commerce/ms-payments => ../ms-payments
+
+replace github.com/eltonfullstack/saga-commerce/ms-delivery => ../ms-delivery
