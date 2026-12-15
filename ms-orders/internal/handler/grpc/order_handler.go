@@ -11,14 +11,26 @@ import (
 
 type OrderHandler struct {
 	orderv1.UnimplementedOrderServiceServer
-	reserveStockUsecase *usecase.ReserveStockUseCase
+	reserveStockUseCase   *usecase.ReserveStockUseCase
+	createPaymentUseCase  *usecase.CreatePaymentUseCase
+	cancelPaymentUseCase  *usecase.CancelPaymentUseCase
+	createDeliveryUseCase *usecase.CreateDeliveryUseCase
+	getDeliveryUseCase    *usecase.GetDeliveryUseCase
 }
 
 func NewOrderHandler(
-	reserveStockeUseCase *usecase.ReserveStockUseCase,
+	reserveStockUseCase *usecase.ReserveStockUseCase,
+	createPaymentUseCase *usecase.CreatePaymentUseCase,
+	cancelPaymentUseCase *usecase.CancelPaymentUseCase,
+	createDeliveryUseCase *usecase.CreateDeliveryUseCase,
+	getDeliveryUseCase *usecase.GetDeliveryUseCase,
 ) *OrderHandler {
 	return &OrderHandler{
-		reserveStockUsecase: reserveStockeUseCase,
+		reserveStockUseCase:   reserveStockUseCase,
+		createPaymentUseCase:  createPaymentUseCase,
+		cancelPaymentUseCase:  cancelPaymentUseCase,
+		createDeliveryUseCase: createDeliveryUseCase,
+		getDeliveryUseCase:    getDeliveryUseCase,
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 )
 
 func RunGRPC(ctx context.Context, cfg config.Config) error {
+	// Inventory gRPC client
 	inventoryClient, err := infra.NewInventoryGRPCClient(
 		cfg.InventoryGRPCAddress,
 	)
@@ -24,9 +25,38 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	}
 	defer inventoryClient.Close()
 
+	// Payments gRPC client
+	paymentClient, err := infra.NewPaymentGRPCClient(
+		cfg.PaymentGRPCAddress,
+	)
+	if err != nil {
+		return fmt.Errorf("initialize payment grpc client: %w", err)
+	}
+	defer paymentClient.Close()
+
+	deliveryClient, err := infra.NewDeliveryGRPCClient(cfg.DeliveryGRPCAddress)
+	if err != nil {
+		return fmt.Errorf("initialize delivery grpc client: %w", err)
+	}
+	defer deliveryClient.Close()
+
+	// Inventory use case
 	reserveStockUseCase := usecase.NewReserveStockUseCase(
 		inventoryClient,
 	)
+
+	// Payments use cases
+	createPaymentUseCase := usecase.NewCreatePaymentUseCase(
+		paymentClient,
+	)
+
+	cancelPaymentUseCase := usecase.NewCancelPaymentUseCase(
+		paymentClient,
+	)
+
+	// Delivery use cases
+	createDeliveryUseCase := usecase.NewCreateDeliveryUseCase(deliveryClient)
+	getDeliveryUseCase := usecase.NewGetDeliveryUseCase(deliveryClient)
 
 	listener, err := net.Listen(
 		"tcp",
@@ -41,6 +71,10 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 
 	handler := grpchandler.NewOrderHandler(
 		reserveStockUseCase,
+		createPaymentUseCase,
+		cancelPaymentUseCase,
+		createDeliveryUseCase,
+		getDeliveryUseCase,
 	)
 
 	orderv1.RegisterOrderServiceServer(server, handler)

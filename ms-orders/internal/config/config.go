@@ -5,6 +5,8 @@ import "os"
 type Config struct {
 	GRPCPort             string
 	InventoryGRPCAddress string
+	PaymentGRPCAddress   string
+	DeliveryGRPCAddress  string
 }
 
 func Load() Config {
@@ -19,8 +21,20 @@ func Load() Config {
 		inventoryAddress = "localhost:50052"
 	}
 
+	paymentAddress := os.Getenv("PAYMENT_GRPC_ADDRESS")
+	if paymentAddress == "" {
+		paymentAddress = "localhost:50053"
+	}
+
+	deliveryAddress := os.Getenv("DELIVERY_GRPC_ADDRESS")
+	if deliveryAddress == "" {
+		deliveryAddress = "localhost:50054"
+	}
+
 	return Config{
 		GRPCPort:             port,
 		InventoryGRPCAddress: inventoryAddress,
+		PaymentGRPCAddress:   paymentAddress,
+		DeliveryGRPCAddress:  deliveryAddress,
 	}
 }
