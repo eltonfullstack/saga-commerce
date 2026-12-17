@@ -10,12 +10,24 @@ import (
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/infra"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/usecase"
 
+	postgresinfra "github.com/eltonfullstack/saga-commerce/ms-orders/internal/infra/postgres"
+
 	orderv1 "github.com/eltonfullstack/saga-commerce/ms-orders/gen/order/v1"
 
 	"google.golang.org/grpc"
 )
 
 func RunGRPC(ctx context.Context, cfg config.Config) error {
+	// PostgreSQL connection
+	dbPool, err := postgresinfra.NewConnection(
+		ctx,
+		cfg.DatabaseURL,
+	)
+	if err != nil {
+		return fmt.Errorf("initialize postgres connection: %w", err)
+	}
+	defer dbPool.Close()
+
 	// Inventory gRPC client
 	inventoryClient, err := infra.NewInventoryGRPCClient(
 		cfg.InventoryGRPCAddress,

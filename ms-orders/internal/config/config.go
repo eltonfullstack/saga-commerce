@@ -7,11 +7,12 @@ type Config struct {
 	InventoryGRPCAddress string
 	PaymentGRPCAddress   string
 	DeliveryGRPCAddress  string
+	DatabaseURL          string
 }
 
 func Load() Config {
-	port := os.Getenv("GRPC_PORT")
 
+	port := os.Getenv("GRPC_PORT")
 	if port == "" {
 		port = "50051"
 	}
@@ -31,10 +32,16 @@ func Load() Config {
 		deliveryAddress = "localhost:50054"
 	}
 
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		databaseURL = "postgres://saga_user:saga_local_password@localhost:5432/orders?sslmode=disable"
+	}
+
 	return Config{
 		GRPCPort:             port,
 		InventoryGRPCAddress: inventoryAddress,
 		PaymentGRPCAddress:   paymentAddress,
 		DeliveryGRPCAddress:  deliveryAddress,
+		DatabaseURL:          databaseURL,
 	}
 }

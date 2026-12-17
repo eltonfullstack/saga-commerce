@@ -44,3 +44,11 @@ docker compose -f deployments/docker-compose.yml build ms-orders
 
 09 - Docker compose
 DELIVERY_GRPC_ADDRESS: "ms-delivery:50054"
+
+10 - Criar cliente de diagnóstico
+
+BANCO DE DADOS
+
+01 - Criar o connection.go (infra/postgres)
+02 - Implementar a inicialização no postgres no Bootstrap
+03 - 
