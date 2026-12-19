@@ -28,6 +28,9 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	}
 	defer dbPool.Close()
 
+	// Order repository
+	orderRepository := postgresinfra.NewOrderRepository(dbPool)
+
 	// Inventory gRPC client
 	inventoryClient, err := infra.NewInventoryGRPCClient(
 		cfg.InventoryGRPCAddress,
@@ -70,6 +73,9 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	createDeliveryUseCase := usecase.NewCreateDeliveryUseCase(deliveryClient)
 	getDeliveryUseCase := usecase.NewGetDeliveryUseCase(deliveryClient)
 
+	// Order use case
+	createOrderUseCase := usecase.NewCreateOrderUseCase(orderRepository)
+
 	listener, err := net.Listen(
 		"tcp",
 		fmt.Sprintf(":%s", cfg.GRPCPort),
@@ -87,6 +93,7 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 		cancelPaymentUseCase,
 		createDeliveryUseCase,
 		getDeliveryUseCase,
+		createOrderUseCase,
 	)
 
 	orderv1.RegisterOrderServiceServer(server, handler)
