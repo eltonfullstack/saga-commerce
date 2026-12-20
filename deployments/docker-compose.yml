@@ -1,3 +1,4 @@
+
 services:
   ms-orders:
     build:
@@ -10,6 +11,7 @@ services:
       INVENTORY_GRPC_ADDRESS: "ms-inventory:50052"
       PAYMENT_GRPC_ADDRESS: "ms-payments:50053"
       DELIVERY_GRPC_ADDRESS: "ms-delivery:50054"
+      DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/orders?sslmode=disable"
     restart: unless-stopped
     networks:
       - saga-network
@@ -22,6 +24,9 @@ services:
       - "50052:50052"
     environment:
       GRPC_PORT: "50052"
+      DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/inventory?sslmode=disable"
+      REDIS_ADDRESS: "redis:6379"
+      REDIS_PASSWORD: ""
     restart: unless-stopped
     networks:
       - saga-network
@@ -34,6 +39,9 @@ services:
       - "50053:50053"
     environment:
       GRPC_PORT: "50053"
+      DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/payments?sslmode=disable"
+      MONGODB_URI: "mongodb://saga_user:saga_local_password@mongodb:27017/?authSource=admin"
+      MONGODB_DATABASE: "payments"
     restart: unless-stopped
     networks:
       - saga-network
@@ -46,6 +54,63 @@ services:
       - "50054:50054"
     environment:
       GRPC_PORT: "50054"
+      DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/delivery?sslmode=disable"
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: saga_user
+      POSTGRES_PASSWORD: saga_local_password
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./databases/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saga_user -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: saga_user
+      MONGO_INITDB_ROOT_PASSWORD: saga_local_password
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'mongosh --quiet --username "$$MONGO_INITDB_ROOT_USERNAME" --password "$$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --eval "db.adminCommand({ ping: 1 }).ok" localhost:27017/admin'
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
     networks:
       - saga-network
@@ -53,3 +118,8 @@ services:
 networks:
   saga-network:
     driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  mongodb_data:

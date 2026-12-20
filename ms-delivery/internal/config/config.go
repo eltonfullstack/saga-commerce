@@ -3,7 +3,8 @@ package config
 import "os"
 
 type Config struct {
-	GRPCPort string
+	GRPCPort    string
+	DatabaseURL string
 }
 
 func Load() Config {
@@ -12,7 +13,13 @@ func Load() Config {
 		port = "50054"
 	}
 
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		databaseURL = "postgres://saga_user:saga_local_password@localhost:5432/delivery?sslmode=disable"
+	}
+
 	return Config{
-		GRPCPort: port,
+		GRPCPort:    port,
+		DatabaseURL: databaseURL,
 	}
 }
