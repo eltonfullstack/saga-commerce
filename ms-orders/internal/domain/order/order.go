@@ -61,6 +61,58 @@ func NewOrder(
 	}, nil
 }
 
+func RestoreOrder(
+	id valueobject.OrderID,
+	customerID valueobject.CustomerID,
+	status OrderStatus,
+	items []OrderItem,
+	createdAt time.Time,
+	updatedAt time.Time,
+) (Order, error) {
+	if id.IsZero() {
+		return Order{}, fmt.Errorf("order is required")
+	}
+
+	if customerID.IsZero() {
+		return Order{}, fmt.Errorf("customer id is required")
+	}
+
+	if !status.IsValid() {
+		return Order{}, fmt.Errorf("invalid order status: %s", status)
+	}
+
+	if len(items) == 0 {
+		return Order{}, fmt.Errorf("order must have at least one item")
+	}
+
+	products := make(map[string]struct{}, len(items))
+
+	for _, item := range items {
+		if item.ID().IsZero() ||
+			item.ProductID().IsZero() ||
+			item.Quantity().Value() <= 0 {
+			return Order{}, fmt.Errorf("order contains an invalid item")
+		}
+
+		productID := item.ProductID().String()
+
+		if _, exists := products[productID]; exists {
+			return Order{}, fmt.Errorf("product %s already exists in order", productID)
+		}
+
+		products[productID] = struct{}{}
+	}
+
+	return Order{
+		id:         id,
+		customerID: customerID,
+		status:     status,
+		items:      append([]OrderItem(nil), items...),
+		createdAt:  createdAt,
+		updatedAt:  updatedAt,
+	}, nil
+}
+
 func (o Order) ID() valueobject.OrderID {
 	return o.id
 }
