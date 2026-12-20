@@ -2,8 +2,10 @@ package handler
 
 import (
 	"context"
+	"errors"
 
 	orderv1 "github.com/eltonfullstack/saga-commerce/ms-orders/gen/order/v1"
+	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/repository"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/usecase"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -18,6 +20,7 @@ type OrderHandler struct {
 	createDeliveryUseCase *usecase.CreateDeliveryUseCase
 	getDeliveryUseCase    *usecase.GetDeliveryUseCase
 	createOrderUseCase    *usecase.CreateOrderUseCase
+	getOrderUseCase       *usecase.GetOrderUseCase
 }
 
 func NewOrderHandler(
@@ -27,6 +30,7 @@ func NewOrderHandler(
 	createDeliveryUseCase *usecase.CreateDeliveryUseCase,
 	getDeliveryUseCase *usecase.GetDeliveryUseCase,
 	createOrderUseCase *usecase.CreateOrderUseCase,
+	getOrderUseCase *usecase.GetOrderUseCase,
 ) *OrderHandler {
 	return &OrderHandler{
 		reserveStockUseCase:   reserveStockUseCase,
@@ -35,6 +39,7 @@ func NewOrderHandler(
 		createDeliveryUseCase: createDeliveryUseCase,
 		getDeliveryUseCase:    getDeliveryUseCase,
 		createOrderUseCase:    createOrderUseCase,
+		getOrderUseCase:       getOrderUseCase,
 	}
 }
 
@@ -103,8 +108,35 @@ func (h *OrderHandler) GetOrder(
 	ctx context.Context,
 	req *orderv1.GetOrderRequest,
 ) (*orderv1.GetOrderResponse, error) {
-	return nil, status.Error(
-		codes.Unimplemented,
-		"GetOrder not implemented",
+
+	if req.GetOrderId() == "" {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"order_id is required",
+		)
+	}
+
+	order, err := h.getOrderUseCase.Execute(
+		ctx,
+		req.GetOrderId(),
 	)
+	if err != nil {
+		if errors.Is(err, repository.ErrorOrderNotFound) {
+			return nil, status.Error(
+				codes.NotFound,
+				"order not found",
+			)
+		}
+
+		return nil, status.Error(
+			codes.Internal,
+			"failed to get order",
+		)
+	}
+
+	return &orderv1.GetOrderResponse{
+		OrderId:    order.ID().String(),
+		CustomerId: order.CustomerID().String(),
+		Status:     string(order.Status()),
+	}, nil
 }
