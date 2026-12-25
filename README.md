@@ -109,3 +109,33 @@ go get \
 - **Prometheus:** coleta e consulta de métricas.
 - **Loki:** armazenamento e consulta de logs.
 - **Grafana:** visualização e análise dos dados de observabilidade.
+
+
+### Payload request order
+{
+  "customer_id": "550e8400-e29b-41d4-a716-446655440000",
+  "items": [
+    {
+      "product_id": "550e8400-e29b-41d4-a716-446655440001",
+      "quantity": 2
+    }
+  ]
+}
+
+### Response Create
+{
+    "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
+    "status": "PENDING"
+}
+
+### GET Order by ID
+{
+    "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4"
+}
+
+### Response GET
+{
+    "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
+    "customer_id": "550e8400-e29b-41d4-a716-446655440000",
+    "status": "PENDING"
+}
