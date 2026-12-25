@@ -21,11 +21,11 @@ func main() {
 
 	cfg := config.Load()
 
-	log.Printf("Starting orders gRPC server on port: %s", cfg.GRPCPort)
+	log.Printf("Starting payments gRPC server on port: %s", cfg.GRPCPort)
 
 	if err := bootstrap.RunGRPC(ctx, cfg); err != nil {
-		log.Fatalf("Orders server failed: %v", err) // %v valor em formato padrão
+		log.Fatalf("payments server failed: %v", err) // %v valor em formato padrão
 	}
 
-	log.Println("Orders gRPC server stopped")
+	log.Println("payments gRPC server stopped")
 }
