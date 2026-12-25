@@ -75,8 +75,8 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 
 	// Order use case
 	createOrderUseCase := usecase.NewCreateOrderUseCase(orderRepository)
-
 	getOrderUseCase := usecase.NewGetOrderUseCase(orderRepository)
+	updateUseCase := usecase.NewUpdateOrderUseCase(orderRepository)
 
 	listener, err := net.Listen(
 		"tcp",
@@ -97,6 +97,7 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 		getDeliveryUseCase,
 		createOrderUseCase,
 		getOrderUseCase,
+		updateUseCase,
 	)
 
 	orderv1.RegisterOrderServiceServer(server, handler)
