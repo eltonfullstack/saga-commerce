@@ -8,10 +8,11 @@ type Config struct {
 	PaymentGRPCAddress   string
 	DeliveryGRPCAddress  string
 	DatabaseURL          string
+	ServiceName          string
+	OTLPEndpoint         string
 }
 
 func Load() Config {
-
 	port := os.Getenv("GRPC_PORT")
 	if port == "" {
 		port = "50051"
@@ -37,11 +38,23 @@ func Load() Config {
 		databaseURL = "postgres://saga_user:saga_local_password@localhost:5432/orders?sslmode=disable"
 	}
 
+	serviceName := os.Getenv("OTEL_SERVICE_NAME")
+	if serviceName == "" {
+		serviceName = "ms-orders"
+	}
+
+	otelEndpoint := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+	if otelEndpoint == "" {
+		otelEndpoint = "localhost:4317"
+	}
+
 	return Config{
 		GRPCPort:             port,
 		InventoryGRPCAddress: inventoryAddress,
 		PaymentGRPCAddress:   paymentAddress,
 		DeliveryGRPCAddress:  deliveryAddress,
 		DatabaseURL:          databaseURL,
+		ServiceName:          serviceName,
+		OTLPEndpoint:         otelEndpoint,
 	}
 }

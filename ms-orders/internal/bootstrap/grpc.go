@@ -4,20 +4,42 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"time"
 
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/config"
 	grpchandler "github.com/eltonfullstack/saga-commerce/ms-orders/internal/handler/grpc"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/infra"
-	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/usecase"
-
+	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/infra/observability"
 	postgresinfra "github.com/eltonfullstack/saga-commerce/ms-orders/internal/infra/postgres"
+	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/usecase"
 
 	orderv1 "github.com/eltonfullstack/saga-commerce/ms-orders/gen/order/v1"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 )
 
 func RunGRPC(ctx context.Context, cfg config.Config) error {
+	// OpenTelemetry
+	shutdownTracer, err := observability.InitTracer(
+		ctx,
+		cfg.ServiceName,
+		cfg.OTLPEndpoint,
+	)
+	if err != nil {
+		return fmt.Errorf("initialize opentelemetry: %w", err)
+	}
+
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			5*time.Second,
+		)
+		defer cancel()
+
+		_ = shutdownTracer(shutdownCtx)
+	}()
+
 	// PostgreSQL connection
 	dbPool, err := postgresinfra.NewConnection(
 		ctx,
@@ -49,7 +71,10 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	}
 	defer paymentClient.Close()
 
-	deliveryClient, err := infra.NewDeliveryGRPCClient(cfg.DeliveryGRPCAddress)
+	// Delivery gRPC client
+	deliveryClient, err := infra.NewDeliveryGRPCClient(
+		cfg.DeliveryGRPCAddress,
+	)
 	if err != nil {
 		return fmt.Errorf("initialize delivery grpc client: %w", err)
 	}
@@ -70,10 +95,14 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	)
 
 	// Delivery use cases
-	createDeliveryUseCase := usecase.NewCreateDeliveryUseCase(deliveryClient)
-	getDeliveryUseCase := usecase.NewGetDeliveryUseCase(deliveryClient)
+	createDeliveryUseCase := usecase.NewCreateDeliveryUseCase(
+		deliveryClient,
+	)
+	getDeliveryUseCase := usecase.NewGetDeliveryUseCase(
+		deliveryClient,
+	)
 
-	// Order use case
+	// Order use cases
 	createOrderUseCase := usecase.NewCreateOrderUseCase(orderRepository)
 	getOrderUseCase := usecase.NewGetOrderUseCase(orderRepository)
 	updateUseCase := usecase.NewUpdateOrderUseCase(orderRepository)
@@ -87,7 +116,10 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	}
 	defer listener.Close()
 
-	server := grpc.NewServer()
+	// gRPC server with OpenTelemetry instrumentation
+	server := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+	)
 
 	handler := grpchandler.NewOrderHandler(
 		reserveStockUseCase,
@@ -112,7 +144,6 @@ func RunGRPC(ctx context.Context, cfg config.Config) error {
 	case <-ctx.Done():
 		server.GracefulStop()
 		return nil
-
 	case err := <-errCh:
 		return fmt.Errorf("serve grpc: %w", err)
 	}

@@ -1,0 +1,93 @@
+
+# ==========================================
+# RECEIVERS
+# Recebem telemetria dos microserviços
+# ==========================================
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+# ==========================================
+# PROCESSORS
+# Processam os dados antes da exportação
+# ==========================================
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+
+  batch:
+    send_batch_size: 1024
+    timeout: 5s
+
+# ==========================================
+# EXPORTERS
+# Encaminham os dados para os backends
+# ==========================================
+exporters:
+  # Distributed Tracing
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # Metrics
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: saga_commerce
+
+  # Logs
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+# ==========================================
+# EXTENSIONS
+# Recursos adicionais do Collector
+# ==========================================
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+# ==========================================
+# SERVICE
+# Habilita componentes e define pipelines
+# ==========================================
+service:
+  extensions:
+    - health_check
+
+  pipelines:
+    # Distributed Tracing
+    traces:
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - batch
+      exporters:
+        - otlp/tempo
+
+    # Metrics
+    metrics:
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - batch
+      exporters:
+        - prometheus
+
+    # Logs
+    logs:
+      receivers:
+        - otlp
+      processors:
+        - memory_limiter
+        - batch
+      exporters:
+        - otlphttp/loki

@@ -1,5 +1,9 @@
 
 services:
+  # ==========================================
+  # MICROSERVICES
+  # ==========================================
+
   ms-orders:
     build:
       context: ..
@@ -12,6 +16,11 @@ services:
       PAYMENT_GRPC_ADDRESS: "ms-payments:50053"
       DELIVERY_GRPC_ADDRESS: "ms-delivery:50054"
       DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/orders?sslmode=disable"
+      OTEL_SERVICE_NAME: ms-orders
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - saga-network
@@ -27,6 +36,13 @@ services:
       DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/inventory?sslmode=disable"
       REDIS_ADDRESS: "redis:6379"
       REDIS_PASSWORD: ""
+      OTEL_SERVICE_NAME: ms-inventory
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - saga-network
@@ -42,6 +58,13 @@ services:
       DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/payments?sslmode=disable"
       MONGODB_URI: "mongodb://saga_user:saga_local_password@mongodb:27017/?authSource=admin"
       MONGODB_DATABASE: "payments"
+      OTEL_SERVICE_NAME: ms-payments
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
     restart: unless-stopped
     networks:
       - saga-network
@@ -55,9 +78,18 @@ services:
     environment:
       GRPC_PORT: "50054"
       DATABASE_URL: "postgres://saga_user:saga_local_password@postgres:5432/delivery?sslmode=disable"
+      OTEL_SERVICE_NAME: ms-delivery
+      OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - saga-network
+
+  # ==========================================
+  # DATABASES
+  # ==========================================
 
   postgres:
     image: postgres:17
@@ -115,11 +147,120 @@ services:
     networks:
       - saga-network
 
+  # ==========================================
+  # OPENTELEMETRY COLLECTOR
+  # ==========================================
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+    volumes:
+      - ./observability/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:13133:13133"
+    depends_on:
+      - tempo
+      - loki
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  # ==========================================
+  # PROMETHEUS
+  # ==========================================
+
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  # ==========================================
+  # TEMPO
+  # ==========================================
+
+  tempo:
+    image: grafana/tempo:latest
+    command:
+      - -config.file=/etc/tempo.yaml
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    ports:
+      - "127.0.0.1:3200:3200"
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  # ==========================================
+  # LOKI
+  # ==========================================
+
+  loki:
+    image: grafana/loki:latest
+    command:
+      - -config.file=/etc/loki/config.yaml
+    volumes:
+      - ./observability/loki/loki.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+  # ==========================================
+  # GRAFANA
+  # ==========================================
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: saga_grafana_local
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning/datasources/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - tempo
+      - loki
+    restart: unless-stopped
+    networks:
+      - saga-network
+
+# ==========================================
+# NETWORKS
+# ==========================================
+
 networks:
   saga-network:
     driver: bridge
+
+# ==========================================
+# VOLUMES
+# ==========================================
 
 volumes:
   postgres_data:
   redis_data:
   mongodb_data:
+  prometheus_data:
+  tempo_data:
+  loki_data:
+  grafana_data:
