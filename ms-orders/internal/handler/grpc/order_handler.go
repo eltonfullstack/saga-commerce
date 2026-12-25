@@ -2,10 +2,8 @@ package handler
 
 import (
 	"context"
-	"errors"
 
 	orderv1 "github.com/eltonfullstack/saga-commerce/ms-orders/gen/order/v1"
-	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/repository"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/usecase"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -21,6 +19,7 @@ type OrderHandler struct {
 	getDeliveryUseCase    *usecase.GetDeliveryUseCase
 	createOrderUseCase    *usecase.CreateOrderUseCase
 	getOrderUseCase       *usecase.GetOrderUseCase
+	updateOrderUseCase    *usecase.UpdateOrderUseCase
 }
 
 func NewOrderHandler(
@@ -31,6 +30,7 @@ func NewOrderHandler(
 	getDeliveryUseCase *usecase.GetDeliveryUseCase,
 	createOrderUseCase *usecase.CreateOrderUseCase,
 	getOrderUseCase *usecase.GetOrderUseCase,
+	updateOrderUseCase *usecase.UpdateOrderUseCase,
 ) *OrderHandler {
 	return &OrderHandler{
 		reserveStockUseCase:   reserveStockUseCase,
@@ -40,6 +40,7 @@ func NewOrderHandler(
 		getDeliveryUseCase:    getDeliveryUseCase,
 		createOrderUseCase:    createOrderUseCase,
 		getOrderUseCase:       getOrderUseCase,
+		updateOrderUseCase:    updateOrderUseCase,
 	}
 }
 
@@ -121,22 +122,91 @@ func (h *OrderHandler) GetOrder(
 		req.GetOrderId(),
 	)
 	if err != nil {
-		if errors.Is(err, repository.ErrorOrderNotFound) {
-			return nil, status.Error(
-				codes.NotFound,
-				"order not found",
-			)
-		}
-
-		return nil, status.Error(
-			codes.Internal,
-			"failed to get order",
-		)
+		return nil, MapError(err)
 	}
 
 	return &orderv1.GetOrderResponse{
 		OrderId:    order.ID().String(),
 		CustomerId: order.CustomerID().String(),
 		Status:     string(order.Status()),
+	}, nil
+}
+
+func (h *OrderHandler) ConfirmOrder(
+	ctx context.Context,
+	req *orderv1.UpdateOrderRequest,
+) (*orderv1.UpdateOrderResponse, error) {
+
+	if req.GetOrderId() == "" {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"order_id is required",
+		)
+	}
+
+	err := h.updateOrderUseCase.Confirm(
+		ctx,
+		req.GetOrderId(),
+	)
+	if err != nil {
+		return nil, MapError(err)
+	}
+
+	return &orderv1.UpdateOrderResponse{
+		OrderId: req.GetOrderId(),
+		Status:  "CONFIRMED",
+	}, nil
+}
+
+func (h *OrderHandler) CancelOrder(
+	ctx context.Context,
+	req *orderv1.UpdateOrderRequest,
+) (*orderv1.UpdateOrderResponse, error) {
+
+	if req.GetOrderId() == "" {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"order_id is required",
+		)
+	}
+
+	err := h.updateOrderUseCase.Cancel(
+		ctx,
+		req.GetOrderId(),
+	)
+	if err != nil {
+		return nil, MapError(err)
+	}
+
+	return &orderv1.UpdateOrderResponse{
+		OrderId: req.GetOrderId(),
+		Status:  "CANCELED",
+	}, nil
+}
+
+func (h *OrderHandler) FailOrder(
+	ctx context.Context,
+	req *orderv1.UpdateOrderRequest,
+) (*orderv1.UpdateOrderResponse, error) {
+
+	if req.GetOrderId() == "" {
+		return nil, status.Error(
+			codes.InvalidArgument,
+			"order_id is required",
+		)
+	}
+
+	err := h.updateOrderUseCase.Fail(
+		ctx,
+		req.GetOrderId(),
+	)
+
+	if err != nil {
+		return nil, MapError(err)
+	}
+
+	return &orderv1.UpdateOrderResponse{
+		OrderId: req.GetOrderId(),
+		Status:  "FAILED",
 	}, nil
 }

@@ -1,10 +1,13 @@
 package valueobject
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
 )
+
+var ErrInvalidOrderID = errors.New("invalid order id")
 
 type OrderID struct {
 	value uuid.UUID
@@ -20,7 +23,7 @@ func NewOrderID() OrderID {
 func ParseOrderID(value string) (OrderID, error) {
 	id, err := uuid.Parse(value)
 	if err != nil {
-		return OrderID{}, fmt.Errorf("parse order is: %w", err)
+		return OrderID{}, fmt.Errorf("%w: %v", ErrInvalidOrderID, err)
 	}
 
 	return OrderID{

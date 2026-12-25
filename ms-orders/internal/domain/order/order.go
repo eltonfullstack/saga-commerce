@@ -1,11 +1,14 @@
 package order
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/domain/valueobject"
 )
+
+var ErrInvalidOrderTransition = errors.New("invalid order transition")
 
 type Order struct {
 	id         valueobject.OrderID
@@ -139,7 +142,7 @@ func (o Order) UpdatedAt() time.Time {
 
 func (o *Order) Confirm() error {
 	if o.status != OrderStatusPending {
-		return fmt.Errorf("cannot confirm order with status: %s", o.status)
+		return fmt.Errorf("%w: cannot confirm order with status %s", ErrInvalidOrderTransition, o.status)
 	}
 
 	o.status = OrderStatusConfirmed
@@ -150,7 +153,7 @@ func (o *Order) Confirm() error {
 
 func (o *Order) Cancel() error {
 	if o.status != OrderStatusPending {
-		return fmt.Errorf("cannot cancel order with status %s", o.status)
+		return fmt.Errorf("%w: cannot confirm order with status %s", ErrInvalidOrderTransition, o.status)
 	}
 
 	o.status = OrderStatusCanceled
@@ -161,7 +164,7 @@ func (o *Order) Cancel() error {
 
 func (o *Order) Fail() error {
 	if o.status != OrderStatusPending {
-		return fmt.Errorf("cannot fail order with status: %s", o.status)
+		return fmt.Errorf("%w: cannot confirm order with status %s", ErrInvalidOrderTransition, o.status)
 	}
 
 	o.status = OrderStatusFailed

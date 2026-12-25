@@ -52,3 +52,12 @@ BANCO DE DADOS
 01 - Criar o connection.go (infra/postgres)
 02 - Implementar a inicialização no postgres no Bootstrap
 03 - 
+
+
+protoc \
+  --proto_path=api/proto \
+  --go_out=gen \
+  --go_opt=paths=source_relative \
+  --go-grpc_out=gen \
+  --go-grpc_opt=paths=source_relative \
+  order/v1/order.proto
