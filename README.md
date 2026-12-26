@@ -117,7 +117,7 @@ estão implementadas.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
-flowchart LR
+flowchart TB
     subgraph Flow[" "]
     OrdersStart["ms-orders<br/>Pedido criado"]
     Inventory["ms-inventory<br/>Reservar estoque"]
