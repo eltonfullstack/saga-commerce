@@ -119,24 +119,35 @@ estão implementadas.
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
 flowchart TB
     subgraph Flow[" "]
+    subgraph Reservation["1. Reserva de estoque"]
+    direction LR
     OrdersStart["ms-orders<br/>Pedido criado"]
     Inventory["ms-inventory<br/>Reservar estoque"]
     OrdersInventory["ms-orders"]
+    OrdersStart -->|Solicita reserva| Inventory
+    Inventory -->|Estoque reservado| OrdersInventory
+    end
+
+    subgraph Payment["2. Pagamento"]
+    direction LR
     Payments["ms-payments<br/>Criar pagamento"]
     Asaas["Asaas<br/>Processar pagamento"]
     PaymentsResult["ms-payments"]
+    Payments -->|Envia pagamento| Asaas
+    Asaas -->|Pagamento aprovado| PaymentsResult
+    end
+
+    subgraph Shipping["3. Entrega"]
+    direction LR
     OrdersPayment["ms-orders"]
     Delivery["ms-delivery<br/>Criar entrega"]
     OrdersDone["ms-orders<br/>Pedido confirmado"]
-
-    OrdersStart -->|Solicita reserva| Inventory
-    Inventory -->|Estoque reservado| OrdersInventory
-    OrdersInventory -->|Solicita pagamento| Payments
-    Payments -->|Envia pagamento| Asaas
-    Asaas -->|Pagamento aprovado| PaymentsResult
-    PaymentsResult -->|Confirma pagamento| OrdersPayment
     OrdersPayment -->|Solicita entrega| Delivery
     Delivery -->|Entrega criada| OrdersDone
+    end
+
+    Reservation -->|Solicita pagamento| Payment
+    Payment -->|Confirma pagamento| Shipping
     end
 
     classDef component fill:#ffffff,stroke:#222222,color:#000000,stroke-width:1.5px
@@ -144,6 +155,9 @@ flowchart TB
     classDef orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
     class OrdersStart,OrdersInventory,OrdersPayment,OrdersDone orders
     style Flow fill:#f4f4f4,stroke:#f4f4f4,color:#f4f4f4
+    style Reservation fill:#f4f4f4,stroke:#f4f4f4,color:#000000
+    style Payment fill:#f4f4f4,stroke:#f4f4f4,color:#000000
+    style Shipping fill:#f4f4f4,stroke:#f4f4f4,color:#000000
     linkStyle default stroke:#222222,stroke-width:1.5px,color:#000000
 ```
 
