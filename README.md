@@ -1,185 +1,68 @@
 # Saga Commerce
 
-## Sequência de implementações — comunicação Orders + Inventory, Payments e Delivery
+Projeto de comércio eletrônico composto por microsserviços em Go. O objetivo é
+coordenar o processamento de pedidos com o padrão **Saga por orquestração**,
+distribuindo as responsabilidades de estoque, pagamento e entrega entre serviços.
 
-### Integração do ms-delivery com ms-orders
+## Microsserviços
 
-1. Config.go — adicionar o endereço do serviço que queremos consumir.
-2. Criar a interface `DeliveryGateway` no Use Case.
-3. Criar os Use Cases:
-   - `create_delivery.go`
-   - `get_delivery.go`
-4. Criar `delivery_grpc_client.go` na camada `internal/infra`, implementando os métodos `CreateDelivery` e `GetDelivery`.
-5. Configurar a dependência do módulo `ms-delivery` no `ms-orders` e atualizar o Dockerfile.
+| Serviço | Responsabilidade | gRPC local |
+| --- | --- | --- |
+| [ms-orders](ms-orders/README.md) | Gerenciar pedidos e atuar como futuro orquestrador da saga. | `localhost:50051` |
+| [ms-inventory](ms-inventory/) | Gerenciar operações de reserva e liberação de estoque. | `localhost:50052` |
+| [ms-payments](ms-payments/) | Gerenciar a criação e o cancelamento de pagamentos. | `localhost:50053` |
+| [ms-delivery](ms-delivery/) | Gerenciar a criação e a consulta de entregas. | `localhost:50054` |
 
-#### Configuração do módulo
+O nome do diretório do serviço de pagamentos é `ms-payments`.
 
-```bash
-go mod edit \
-  -require=github.com/eltonfullstack/saga-commerce/ms-delivery@v0.0.0
+## Arquitetura e comunicação
 
-go mod edit \
-  -replace=github.com/eltonfullstack/saga-commerce/ms-delivery=../ms-delivery
-```
+Os serviços expõem APIs **gRPC**, com contratos definidos em Protocol Buffers
+nos respectivos diretórios `api/proto`. O `ms-orders` possui clientes gRPC
+para os demais serviços. O fluxo pretendido é coordenar estoque, pagamento e
+entrega a partir de um pedido, incluindo compensações quando necessário.
 
-Atualizar as dependências:
+**Estado atual:** a criação de um pedido apenas o valida e persiste como
+`PENDING`. Os clientes e casos de uso para os outros serviços estão
+configurados, mas `CreateOrder` ainda não executa a saga automaticamente nem
+realiza compensações. A confirmação, o cancelamento e a marcação de falha são
+operações explícitas sobre o pedido.
 
-```bash
-GOWORK=off go mod tidy
-```
+O ambiente Docker Compose inclui PostgreSQL, Redis e MongoDB. O PostgreSQL
+possui bancos separados para os serviços; Redis é configurado para
+`ms-inventory` e MongoDB para `ms-payments`.
 
-#### Alterações no Dockerfile do ms-orders
+## Execução local
 
-```dockerfile
-COPY ms-orders/go.mod ms-orders/go.sum ./ms-orders/
-COPY ms-inventory/go.mod ms-inventory/go.sum ./ms-inventory/
-COPY ms-delivery/go.mod ms-delivery/go.sum ./ms-delivery/
-
-WORKDIR /app/ms-orders
-
-RUN go mod download
-
-COPY ms-orders/ ./
-COPY ms-inventory/ /app/ms-inventory/
-COPY ms-delivery/ /app/ms-delivery/
-```
-
-Validar a compilação:
+É necessário ter Docker e Docker Compose. Na raiz do projeto:
 
 ```bash
-go build ./...
-
-docker compose -f deployments/docker-compose.yml build ms-orders
+docker compose -f deployments/docker-compose.yml up -d --build
 ```
 
-6. Bootstrap (`grpc.go`).
-7. DeliveryHandler.
-8. Verificar bootstrap do Delivery.
-9. Configurar Docker Compose:
-
-```yaml
-DELIVERY_GRPC_ADDRESS: "ms-delivery:50054"
-```
-
-10. Criar cliente de diagnóstico.
-
-### Banco de dados
-
-1. Criar `connection.go` em `internal/infra/postgres`.
-2. Implementar a inicialização do PostgreSQL no Bootstrap.
-
-### Geração do código Protobuf
-
-```bash
-protoc \
-  --proto_path=api/proto \
-  --go_out=gen \
-  --go_opt=paths=source_relative \
-  --go-grpc_out=gen \
-  --go-grpc_opt=paths=source_relative \
-  order/v1/order.proto
-```
-
----
+O Compose cria os bancos PostgreSQL na inicialização de um volume novo, mas
+**não executa automaticamente as migrations**. Para criar as tabelas de pedidos
+e consultar exemplos de requisição, siga o [guia do ms-orders](ms-orders/README.md).
 
 ## Observabilidade
 
-Tecnologias utilizadas:
+O ambiente inclui OpenTelemetry Collector, Prometheus, Grafana, Tempo e Loki.
+Os serviços estão configurados para exportar telemetria para o collector.
+O Grafana fica disponível em `http://localhost:3000` quando a stack estiver
+em execução; consulte o [Docker Compose](deployments/docker-compose.yml) para
+as configurações locais.
 
-- OpenTelemetry
-- Prometheus
-- Grafana
-- Tempo
-- Loki
+## Estrutura
 
-### Dependências Go
+- [`ms-orders/`](ms-orders/): pedidos e futura orquestração da saga.
+- [`ms-inventory/`](ms-inventory/): estoque.
+- [`ms-payments/`](ms-payments/): pagamentos.
+- [`ms-delivery/`](ms-delivery/): entregas.
+- [`deployments/`](deployments/): Docker Compose e configurações de infraestrutura
+  e observabilidade.
+
+Para executar os testes unitários de pedidos a partir da raiz:
 
 ```bash
-go get \
-  go.opentelemetry.io/otel \
-  go.opentelemetry.io/otel/sdk \
-  go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc \
-  go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc
+go test ./ms-orders/...
 ```
-
-### Componentes da stack
-
-- **OpenTelemetry Collector:** recebe e encaminha os dados de telemetria.
-- **Tempo:** armazenamento e consulta de traces.
-- **Prometheus:** coleta e consulta de métricas.
-- **Loki:** armazenamento e consulta de logs.
-- **Grafana:** visualização e análise dos dados de observabilidade.
-
-
-### Payload request order
-{
-  "customer_id": "550e8400-e29b-41d4-a716-446655440000",
-  "items": [
-    {
-      "product_id": "550e8400-e29b-41d4-a716-446655440001",
-      "quantity": 2
-    }
-  ]
-}
-
-### Response Create
-{
-    "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
-    "status": "PENDING"
-}
-
-Na criação de pedidos, dados inválidos (como UUIDs inválidos, quantidade
-não positiva ou produtos duplicados) retornam o código gRPC `InvalidArgument`.
-Falhas internas, como erros de persistência, retornam `Internal`.
-
-### GET Order by ID
-{
-    "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4"
-}
-
-### Response GET
-{
-    "items": [
-        {
-            "product_id": "550e8400-e29b-41d4-a716-446655440001",
-            "quantity": 2
-        }
-    ],
-    "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
-    "customer_id": "550e8400-e29b-41d4-a716-446655440000",
-    "status": "FAILED"
-}
-
-### Confirmar, cancelar ou marcar pedido como falho
-
-No Postman, crie uma requisição **gRPC**, informe `localhost:50051` e importe
-o arquivo [`order.proto`](ms-orders/api/proto/order/v1/order.proto). Selecione
-o serviço `order.v1.OrderService` e um dos métodos abaixo:
-
-| Ação | Método | Status retornado |
-| --- | --- | --- |
-| Confirmar | `ConfirmOrder` | `CONFIRMED` |
-| Cancelar | `CancelOrder` | `CANCELED` |
-| Marcar como falho | `FailOrder` | `FAILED` |
-
-Os três métodos recebem o mesmo payload na aba **Message**:
-
-```json
-{
-  "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4"
-}
-```
-
-Substitua `order_id` pelo ID retornado ao criar o pedido e clique em **Invoke**.
-Por exemplo, a resposta de `ConfirmOrder` será:
-
-```json
-{
-  "orderId": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
-  "status": "CONFIRMED"
-}
-```
-
-Cada operação só é permitida para pedidos com status `PENDING`. Para testar
-os três métodos com sucesso, crie um pedido separado para cada teste. Use
-`GetOrder` com o mesmo payload para consultar o status do pedido.
