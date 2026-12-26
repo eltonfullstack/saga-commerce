@@ -60,9 +60,3 @@ as configurações locais.
 - [`ms-delivery/`](ms-delivery/): entregas.
 - [`deployments/`](deployments/): Docker Compose e configurações de infraestrutura
   e observabilidade.
-
-Para executar os testes unitários de pedidos a partir da raiz:
-
-```bash
-go test ./ms-orders/...
-```
