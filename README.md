@@ -109,6 +109,44 @@ os serviços já enviem esses sinais.
 
 O nome do diretório do serviço de pagamentos é `ms-payments`.
 
+## Fluxo
+
+O diagrama apresenta o caminho feliz planejado da saga. O `ms-orders` coordena
+cada etapa; a integração com o Asaas e a execução automática do fluxo ainda não
+estão implementadas.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
+flowchart LR
+    subgraph Flow[" "]
+    OrdersStart["ms-orders<br/>Pedido criado"]
+    Inventory["ms-inventory<br/>Reservar estoque"]
+    OrdersInventory["ms-orders"]
+    Payments["ms-payments<br/>Criar pagamento"]
+    Asaas["Asaas<br/>Processar pagamento"]
+    PaymentsResult["ms-payments"]
+    OrdersPayment["ms-orders"]
+    Delivery["ms-delivery<br/>Criar entrega"]
+    OrdersDone["ms-orders<br/>Pedido confirmado"]
+
+    OrdersStart -->|Solicita reserva| Inventory
+    Inventory -->|Estoque reservado| OrdersInventory
+    OrdersInventory -->|Solicita pagamento| Payments
+    Payments -->|Envia pagamento| Asaas
+    Asaas -->|Pagamento aprovado| PaymentsResult
+    PaymentsResult -->|Confirma pagamento| OrdersPayment
+    OrdersPayment -->|Solicita entrega| Delivery
+    Delivery -->|Entrega criada| OrdersDone
+    end
+
+    classDef component fill:#ffffff,stroke:#222222,color:#000000,stroke-width:1.5px
+    class Inventory,Payments,Asaas,PaymentsResult,Delivery component
+    classDef orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
+    class OrdersStart,OrdersInventory,OrdersPayment,OrdersDone orders
+    style Flow fill:#f4f4f4,stroke:#f4f4f4,color:#f4f4f4
+    linkStyle default stroke:#222222,stroke-width:1.5px,color:#000000
+```
+
 ## Arquitetura e comunicação
 
 Os serviços expõem APIs **gRPC**, com contratos definidos em Protocol Buffers
