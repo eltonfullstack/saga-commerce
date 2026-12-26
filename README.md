@@ -111,9 +111,12 @@ O nome do diretório do serviço de pagamentos é `ms-payments`.
 
 ## Fluxo
 
-O diagrama apresenta o caminho feliz planejado da saga. O `ms-orders` coordena
-cada etapa; a integração com o Asaas e a execução automática do fluxo ainda não
-estão implementadas.
+Os diagramas apresentam o fluxo planejado da saga. O `ms-orders` coordena cada
+etapa, e o pagamento é a transação pivô, executada pelo `ms-payments`. A
+integração com um gateway de pagamento e a execução automática da saga e de suas
+compensações ainda não estão implementadas.
+
+### Caminho feliz
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
@@ -128,13 +131,13 @@ flowchart TB
     Inventory -->|Estoque reservado| OrdersInventory
     end
 
-    subgraph Payment["2. Pagamento"]
+    subgraph Payment["2. Pagamento - pivô"]
     direction LR
     Payments["ms-payments<br/>Criar pagamento"]
-    Asaas["Asaas<br/>Processar pagamento"]
+    Gateway["Gateway de pagamento<br/>Processar pagamento"]
     PaymentsResult["ms-payments"]
-    Payments -->|Envia pagamento| Asaas
-    Asaas -->|Pagamento aprovado| PaymentsResult
+    Payments -->|Envia pagamento| Gateway
+    Gateway -->|Pagamento aprovado| PaymentsResult
     end
 
     subgraph Shipping["3. Entrega"]
@@ -151,7 +154,7 @@ flowchart TB
     end
 
     classDef component fill:#ffffff,stroke:#222222,color:#000000,stroke-width:1.5px
-    class Inventory,Payments,Asaas,PaymentsResult,Delivery component
+    class Inventory,Payments,Gateway,PaymentsResult,Delivery component
     classDef orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
     class OrdersStart,OrdersInventory,OrdersPayment,OrdersDone orders
     style Flow fill:#f4f4f4,stroke:#f4f4f4,color:#f4f4f4
@@ -160,6 +163,52 @@ flowchart TB
     style Shipping fill:#f4f4f4,stroke:#f4f4f4,color:#000000
     linkStyle default stroke:#222222,stroke-width:1.5px,color:#000000
 ```
+
+### Compensação por falha no pagamento
+
+Se o pagamento falhar antes da conclusão da transação pivô, o `ms-orders`
+solicitará a liberação do estoque reservado e marcará o pedido como falho após
+a confirmação da liberação. A entrega não será criada.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
+flowchart TB
+    subgraph Compensation[" "]
+    subgraph Failure["1. Falha no pagamento"]
+    direction LR
+    GatewayFailure["Gateway de pagamento<br/>Pagamento recusado"]
+    PaymentsFailure["ms-payments<br/>Pagamento não processado"]
+    OrdersFailure["ms-orders"]
+    GatewayFailure -->|Recusa confirmada| PaymentsFailure
+    PaymentsFailure -->|Informa falha| OrdersFailure
+    end
+
+    subgraph Release["2. Compensação"]
+    direction LR
+    OrdersRelease["ms-orders"]
+    InventoryRelease["ms-inventory<br/>Liberar estoque"]
+    OrdersFailed["ms-orders<br/>Pedido marcado como falho"]
+    OrdersRelease -->|Solicita liberação| InventoryRelease
+    InventoryRelease -->|Estoque liberado| OrdersFailed
+    end
+
+    Failure -->|Inicia compensação| Release
+    end
+
+    classDef component fill:#ffffff,stroke:#222222,color:#000000,stroke-width:1.5px
+    class GatewayFailure,PaymentsFailure,InventoryRelease component
+    classDef orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
+    class OrdersFailure,OrdersRelease,OrdersFailed orders
+    style Compensation fill:#f4f4f4,stroke:#f4f4f4,color:#f4f4f4
+    style Failure fill:#f4f4f4,stroke:#f4f4f4,color:#000000
+    style Release fill:#f4f4f4,stroke:#f4f4f4,color:#000000
+    linkStyle default stroke:#222222,stroke-width:1.5px,color:#000000
+```
+
+Uma resposta desconhecida do gateway, como um timeout, não confirma a falha:
+o resultado deverá ser consultado ou reconciliado antes da compensação. Após o
+pagamento confirmado, falhas na entrega deverão ser tratadas com novas tentativas
+ou recuperação, pois a transação pivô já terá sido concluída.
 
 ## Arquitetura e comunicação
 
