@@ -11,6 +11,7 @@ distribuindo as responsabilidades de estoque, pagamento e entrega entre serviço
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/go/go-original.svg" alt="Go" width="48" height="48" /> | Go | Linguagem utilizada para implementar os microsserviços. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" alt="Docker" width="48" height="48" /> | Docker e Docker Compose | Criar imagens e executar os serviços e sua infraestrutura em contêineres. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/kubernetes/kubernetes-original.svg" alt="Kubernetes" width="48" height="48" /> | Kubernetes | Organizar as configurações de implantação dos microsserviços. |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/githubactions/githubactions-original.svg" alt="GitHub Actions" width="48" height="48" /> | GitHub Actions (planejado) | Automatizar fluxos de integração e entrega contínuas no GitHub. |
 | <img src="https://skillicons.dev/icons?i=aws" alt="AWS" width="48" height="48" /> | Amazon EKS (planejado) | Executar futuramente os microsserviços em um cluster Kubernetes gerenciado na AWS. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/grpc/grpc-original.svg" alt="gRPC" width="48" height="48" /> | gRPC | Expor as APIs e permitir a comunicação entre microsserviços. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg" alt="PostgreSQL" width="48" height="48" /> | PostgreSQL | Persistir dados relacionais em bancos separados para os serviços. |
@@ -25,47 +26,35 @@ distribuindo as responsabilidades de estoque, pagamento e entrega entre serviço
 ## Arquitetura de alto nível (HLD)
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#f4f4f4", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
 flowchart LR
     Client["Cliente gRPC<br/>(ex.: Postman)"]
-
-    subgraph Services["Microsserviços"]
-        Orders["ms-orders<br/>Orquestrador Saga"]
-        Inventory["ms-inventory"]
-        Payments["ms-payments"]
-        Delivery["ms-delivery"]
-    end
-
-    subgraph Data["Dados"]
-        subgraph PostgreSQL["PostgreSQL"]
-            OrdersDB[("orders")]
-            InventoryDB[("inventory")]
-            PaymentsDB[("payments")]
-            DeliveryDB[("delivery")]
-        end
-        Redis[("Redis")]
-        MongoDB[("MongoDB")]
-    end
-
-    subgraph Observability["Observabilidade"]
-        Collector["OpenTelemetry Collector"]
-        Prometheus["Prometheus"]
-        Tempo["Tempo"]
-        Loki["Loki"]
-        Grafana["Grafana"]
-    end
+    Orders["ms-orders<br/>Orquestrador Saga"]
+    Inventory["ms-inventory"]
+    Payments["ms-payments"]
+    Delivery["ms-delivery"]
+    OrdersDB[("PostgreSQL<br/>orders")]
+    InventoryDB[("PostgreSQL<br/>inventory")]
+    PaymentsDB[("PostgreSQL<br/>payments")]
+    DeliveryDB[("PostgreSQL<br/>delivery")]
+    Redis[("Redis")]
+    MongoDB[("MongoDB")]
+    Collector["OpenTelemetry<br/>Collector"]
+    Prometheus["Prometheus"]
+    Tempo["Tempo"]
+    Loki["Loki"]
+    Grafana["Grafana"]
 
     Client -->|gRPC| Orders
     Orders -.->|gRPC: estoque| Inventory
     Orders -.->|gRPC: pagamento| Payments
     Orders -.->|gRPC: entrega| Delivery
-
     Orders --> OrdersDB
     Inventory --> InventoryDB
     Inventory --> Redis
     Payments --> PaymentsDB
     Payments --> MongoDB
     Delivery --> DeliveryDB
-
     Orders -->|traces OTLP| Collector
     Inventory -.->|telemetria planejada| Collector
     Payments -.->|telemetria planejada| Collector
@@ -76,6 +65,13 @@ flowchart LR
     Grafana -->|consulta| Prometheus
     Grafana -->|consulta| Tempo
     Grafana -->|consulta| Loki
+
+    classDef component fill:#ffffff,stroke:#222222,color:#000000,stroke-width:1.5px
+    classDef datastore fill:#d6ebcf,stroke:#222222,color:#000000,stroke-width:1.5px
+    class Client,Inventory,Payments,Delivery,Collector,Prometheus,Tempo,Loki,Grafana component
+    class Orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
+    class OrdersDB,InventoryDB,PaymentsDB,DeliveryDB,Redis,MongoDB datastore
+    linkStyle default stroke:#222222,stroke-width:1.5px,color:#000000
 ```
 
 As linhas pontilhadas representam integrações planejadas. Para a Saga, os
@@ -91,24 +87,13 @@ os serviços já enviem esses sinais.
 
 ## Padrões utilizados
 
-- **Saga:** coordena uma transação distribuída por meio de transações locais em
-  cada microsserviço. Se uma etapa falhar, ações de compensação podem desfazer
-  os efeitos das etapas anteriores. Neste projeto, o `ms-orders` foi pensado
-  como orquestrador, mas o fluxo completo e as compensações ainda não são
-  executados automaticamente.
-- **CQRS (Command Query Responsibility Segregation):** separa operações que
-  alteram o estado (comandos) das que consultam dados (consultas), permitindo
-  tratar cada tipo de operação de forma independente.
-- **Transactional Outbox:** grava a alteração de negócio e a mensagem a ser
-  publicada na mesma transação do banco de dados. Um processo separado publica
-  as mensagens pendentes, evitando inconsistências entre persistir os dados e
-  notificar outros serviços.
-- **Circuit Breaker:** interrompe temporariamente chamadas a um serviço que
-  apresenta falhas repetidas. Isso evita chamadas inúteis e ajuda a limitar
-  falhas em cascata, permitindo novas tentativas após um intervalo.
-- **Idempotência:** garante que repetir uma operação com a mesma solicitação
-  produza o mesmo efeito que executá-la uma única vez, evitando duplicidades
-  em cenários como retries de chamadas.
+| Padrão | Objetivo |
+| --- | --- |
+| **Saga** | Coordena uma transação distribuída por meio de transações locais em cada microsserviço. Se uma etapa falhar, ações de compensação podem desfazer os efeitos das etapas anteriores. Neste projeto, o `ms-orders` foi pensado como orquestrador, mas o fluxo completo e as compensações ainda não são executados automaticamente. |
+| **CQRS (Command Query Responsibility Segregation)** | Separa operações que alteram o estado (comandos) das que consultam dados (consultas), permitindo tratar cada tipo de operação de forma independente. |
+| **Transactional Outbox** | Grava a alteração de negócio e a mensagem a ser publicada na mesma transação do banco de dados. Um processo separado publica as mensagens pendentes, evitando inconsistências entre persistir os dados e notificar outros serviços. |
+| **Circuit Breaker** | Interrompe temporariamente chamadas a um serviço que apresenta falhas repetidas. Isso evita chamadas inúteis e ajuda a limitar falhas em cascata, permitindo novas tentativas após um intervalo. |
+| **Idempotência** | Garante que repetir uma operação com a mesma solicitação produza o mesmo efeito que executá-la uma única vez, evitando duplicidades em cenários como retries de chamadas. |
 
 ## Microsserviços
 
