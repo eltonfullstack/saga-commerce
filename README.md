@@ -28,7 +28,7 @@ distribuindo as responsabilidades de estoque, pagamento e entrega entre serviço
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
 flowchart LR
-    subgraph Architecture[""]
+    subgraph Architecture[" "]
     Client["Cliente gRPC<br/>(ex.: Postman)"]
     Orders["ms-orders<br/>Orquestrador Saga"]
     Inventory["ms-inventory"]
