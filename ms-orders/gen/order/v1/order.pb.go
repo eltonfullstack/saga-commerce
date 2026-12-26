@@ -226,6 +226,7 @@ type GetOrderResponse struct {
 	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
 	CustomerId    string                 `protobuf:"bytes,2,opt,name=customer_id,json=customerId,proto3" json:"customer_id,omitempty"`
 	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Items         []*OrderItem           `protobuf:"bytes,4,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -279,6 +280,13 @@ func (x *GetOrderResponse) GetStatus() string {
 		return x.Status
 	}
 	return ""
+}
+
+func (x *GetOrderResponse) GetItems() []*OrderItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
 }
 
 type UpdateOrderRequest struct {
@@ -394,12 +402,13 @@ const file_order_v1_order_proto_rawDesc = "" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\",\n" +
 	"\x0fGetOrderRequest\x12\x19\n" +
-	"\border_id\x18\x01 \x01(\tR\aorderId\"f\n" +
+	"\border_id\x18\x01 \x01(\tR\aorderId\"\x91\x01\n" +
 	"\x10GetOrderResponse\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\x12\x1f\n" +
 	"\vcustomer_id\x18\x02 \x01(\tR\n" +
 	"customerId\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\tR\x06status\"/\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x12)\n" +
+	"\x05items\x18\x04 \x03(\v2\x13.order.v1.OrderItemR\x05items\"/\n" +
 	"\x12UpdateOrderRequest\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\"H\n" +
 	"\x13UpdateOrderResponse\x12\x19\n" +
@@ -436,21 +445,22 @@ var file_order_v1_order_proto_goTypes = []any{
 }
 var file_order_v1_order_proto_depIdxs = []int32{
 	1, // 0: order.v1.CreateOrderRequest.items:type_name -> order.v1.OrderItem
-	0, // 1: order.v1.OrderService.CreateOrder:input_type -> order.v1.CreateOrderRequest
-	3, // 2: order.v1.OrderService.GetOrder:input_type -> order.v1.GetOrderRequest
-	5, // 3: order.v1.OrderService.ConfirmOrder:input_type -> order.v1.UpdateOrderRequest
-	5, // 4: order.v1.OrderService.CancelOrder:input_type -> order.v1.UpdateOrderRequest
-	5, // 5: order.v1.OrderService.FailOrder:input_type -> order.v1.UpdateOrderRequest
-	2, // 6: order.v1.OrderService.CreateOrder:output_type -> order.v1.CreateOrderResponse
-	4, // 7: order.v1.OrderService.GetOrder:output_type -> order.v1.GetOrderResponse
-	6, // 8: order.v1.OrderService.ConfirmOrder:output_type -> order.v1.UpdateOrderResponse
-	6, // 9: order.v1.OrderService.CancelOrder:output_type -> order.v1.UpdateOrderResponse
-	6, // 10: order.v1.OrderService.FailOrder:output_type -> order.v1.UpdateOrderResponse
-	6, // [6:11] is the sub-list for method output_type
-	1, // [1:6] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 1: order.v1.GetOrderResponse.items:type_name -> order.v1.OrderItem
+	0, // 2: order.v1.OrderService.CreateOrder:input_type -> order.v1.CreateOrderRequest
+	3, // 3: order.v1.OrderService.GetOrder:input_type -> order.v1.GetOrderRequest
+	5, // 4: order.v1.OrderService.ConfirmOrder:input_type -> order.v1.UpdateOrderRequest
+	5, // 5: order.v1.OrderService.CancelOrder:input_type -> order.v1.UpdateOrderRequest
+	5, // 6: order.v1.OrderService.FailOrder:input_type -> order.v1.UpdateOrderRequest
+	2, // 7: order.v1.OrderService.CreateOrder:output_type -> order.v1.CreateOrderResponse
+	4, // 8: order.v1.OrderService.GetOrder:output_type -> order.v1.GetOrderResponse
+	6, // 9: order.v1.OrderService.ConfirmOrder:output_type -> order.v1.UpdateOrderResponse
+	6, // 10: order.v1.OrderService.CancelOrder:output_type -> order.v1.UpdateOrderResponse
+	6, // 11: order.v1.OrderService.FailOrder:output_type -> order.v1.UpdateOrderResponse
+	7, // [7:12] is the sub-list for method output_type
+	2, // [2:7] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_order_v1_order_proto_init() }

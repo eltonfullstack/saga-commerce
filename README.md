@@ -135,7 +135,47 @@ go get \
 
 ### Response GET
 {
+    "items": [
+        {
+            "product_id": "550e8400-e29b-41d4-a716-446655440001",
+            "quantity": 2
+        }
+    ],
     "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
     "customer_id": "550e8400-e29b-41d4-a716-446655440000",
-    "status": "PENDING"
+    "status": "FAILED"
 }
+
+### Confirmar, cancelar ou marcar pedido como falho
+
+No Postman, crie uma requisição **gRPC**, informe `localhost:50051` e importe
+o arquivo [`order.proto`](ms-orders/api/proto/order/v1/order.proto). Selecione
+o serviço `order.v1.OrderService` e um dos métodos abaixo:
+
+| Ação | Método | Status retornado |
+| --- | --- | --- |
+| Confirmar | `ConfirmOrder` | `CONFIRMED` |
+| Cancelar | `CancelOrder` | `CANCELED` |
+| Marcar como falho | `FailOrder` | `FAILED` |
+
+Os três métodos recebem o mesmo payload na aba **Message**:
+
+```json
+{
+  "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4"
+}
+```
+
+Substitua `order_id` pelo ID retornado ao criar o pedido e clique em **Invoke**.
+Por exemplo, a resposta de `ConfirmOrder` será:
+
+```json
+{
+  "orderId": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4",
+  "status": "CONFIRMED"
+}
+```
+
+Cada operação só é permitida para pedidos com status `PENDING`. Para testar
+os três métodos com sucesso, crie um pedido separado para cada teste. Use
+`GetOrder` com o mesmo payload para consultar o status do pedido.

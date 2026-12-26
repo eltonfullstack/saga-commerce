@@ -45,6 +45,7 @@ message GetOrderResponse {
     string order_id = 1;
     string customer_id = 2;
     string status = 3;
+    repeated OrderItem items = 4;
 }
 
 message UpdateOrderRequest {

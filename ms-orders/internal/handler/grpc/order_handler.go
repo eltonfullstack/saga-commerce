@@ -125,10 +125,20 @@ func (h *OrderHandler) GetOrder(
 		return nil, MapError(err)
 	}
 
+	items := make([]*orderv1.OrderItem, 0, len(order.Items()))
+
+	for _, item := range order.Items() {
+		items = append(items, &orderv1.OrderItem{
+			ProductId: item.ProductID().String(),
+			Quantity:  int32(item.Quantity().Value()),
+		})
+	}
+
 	return &orderv1.GetOrderResponse{
 		OrderId:    order.ID().String(),
 		CustomerId: order.CustomerID().String(),
 		Status:     string(order.Status()),
+		Items:      items,
 	}, nil
 }
 
