@@ -2,12 +2,15 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	orderdomain "github.com/eltonfullstack/saga-commerce/ms-orders/internal/domain/order"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/domain/valueobject"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/repository"
 )
+
+var ErrInvalidCreateOrderInput = errors.New("invalid create order input")
 
 type CreateOrderItemInput struct {
 	ProductID string
@@ -34,7 +37,7 @@ func (uc *CreateOrderUseCase) Execute(
 
 	customer, err := valueobject.ParseCustomerID(customerID)
 	if err != nil {
-		return orderdomain.Order{}, fmt.Errorf("parse customer id: %w", err)
+		return orderdomain.Order{}, fmt.Errorf("%w: parse customer id: %w", ErrInvalidCreateOrderInput, err)
 	}
 
 	orderItems := make([]orderdomain.OrderItem, 0, len(items))
@@ -42,12 +45,12 @@ func (uc *CreateOrderUseCase) Execute(
 	for _, item := range items {
 		productID, err := valueobject.ParseProductID(item.ProductID)
 		if err != nil {
-			return orderdomain.Order{}, fmt.Errorf("parse product is: %w", err)
+			return orderdomain.Order{}, fmt.Errorf("%w: parse product id: %w", ErrInvalidCreateOrderInput, err)
 		}
 
 		quantity, err := valueobject.NewQuantity(item.Quantity)
 		if err != nil {
-			return orderdomain.Order{}, fmt.Errorf("create quantity: %w", err)
+			return orderdomain.Order{}, fmt.Errorf("%w: create quantity: %w", ErrInvalidCreateOrderInput, err)
 		}
 
 		orderItem := orderdomain.NewOrderItem(
@@ -60,7 +63,7 @@ func (uc *CreateOrderUseCase) Execute(
 
 	order, err := orderdomain.NewOrder(customer, orderItems)
 	if err != nil {
-		return orderdomain.Order{}, fmt.Errorf("create order: %w", err)
+		return orderdomain.Order{}, fmt.Errorf("%w: create order: %w", ErrInvalidCreateOrderInput, err)
 	}
 
 	if err := uc.orderRepository.Create(ctx, order); err != nil {

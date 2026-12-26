@@ -128,6 +128,10 @@ go get \
     "status": "PENDING"
 }
 
+Na criação de pedidos, dados inválidos (como UUIDs inválidos, quantidade
+não positiva ou produtos duplicados) retornam o código gRPC `InvalidArgument`.
+Falhas internas, como erros de persistência, retornam `Internal`.
+
 ### GET Order by ID
 {
     "order_id": "02119ab7-e14d-46f0-a9d2-22dd3e5568d4"

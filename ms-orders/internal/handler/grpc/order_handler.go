@@ -2,6 +2,8 @@ package handler
 
 import (
 	"context"
+	"errors"
+	"log"
 
 	orderv1 "github.com/eltonfullstack/saga-commerce/ms-orders/gen/order/v1"
 	"github.com/eltonfullstack/saga-commerce/ms-orders/internal/usecase"
@@ -92,11 +94,11 @@ func (h *OrderHandler) CreateOrder(
 		items,
 	)
 	if err != nil {
-		return nil, status.Errorf(
-			codes.Internal,
-			"create order: %v",
-			err,
-		)
+		if errors.Is(err, usecase.ErrInvalidCreateOrderInput) {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+		log.Printf("CreateOrder: %v", err)
+		return nil, status.Error(codes.Internal, "internal server error")
 	}
 
 	return &orderv1.CreateOrderResponse{
