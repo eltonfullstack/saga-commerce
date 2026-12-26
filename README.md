@@ -26,8 +26,9 @@ distribuindo as responsabilidades de estoque, pagamento e entrega entre serviço
 ## Arquitetura de alto nível (HLD)
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#f4f4f4", "primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#222222", "lineColor": "#222222", "edgeLabelBackground": "#f4f4f4", "fontSize": "16px"}}}%%
 flowchart LR
+    subgraph Architecture[""]
     Client["Cliente gRPC<br/>(ex.: Postman)"]
     Orders["ms-orders<br/>Orquestrador Saga"]
     Inventory["ms-inventory"]
@@ -65,11 +66,13 @@ flowchart LR
     Grafana -->|consulta| Prometheus
     Grafana -->|consulta| Tempo
     Grafana -->|consulta| Loki
+    end
 
     classDef component fill:#ffffff,stroke:#222222,color:#000000,stroke-width:1.5px
     classDef datastore fill:#d6ebcf,stroke:#222222,color:#000000,stroke-width:1.5px
     class Client,Inventory,Payments,Delivery,Collector,Prometheus,Tempo,Loki,Grafana component
-    class Orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
+    style Orders fill:#27CCF5,stroke:#222222,color:#000000,stroke-width:1.5px
+    style Architecture fill:#f4f4f4,stroke:#f4f4f4,color:#f4f4f4
     class OrdersDB,InventoryDB,PaymentsDB,DeliveryDB,Redis,MongoDB datastore
     linkStyle default stroke:#222222,stroke-width:1.5px,color:#000000
 ```
